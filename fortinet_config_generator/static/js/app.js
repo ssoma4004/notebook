@@ -1,0 +1,267 @@
+let C = {iface:0, pol:0, ipsec:0, rt:0, av:0, ips:0, wf:0};
+const $= id => document.getElementById(id);
+const vals = id => $( id)?.value || "";
+
+function card(containerId, cid, titleHtml, bodyHtml) {
+  const html = `<div class="card item-card" id="${cid}">
+    <div class="card-header">${titleHtml}<button class="rm-btn" onclick="$('${cid}').remove()"><i class="bi bi-x-circle"></i></button></div>
+    <div class="card-body p-2">${bodyHtml}</div></div>`;
+  $(containerId).insertAdjacentHTML("beforeend", html);
+}
+
+function addIface() {
+  const id = ++C.iface;
+  card("iface-list", `iface-${id}`,
+    `<span><i class="bi bi-hdd-network me-1"></i>인터페이스 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">이름</label><input class="form-control form-control-sm" id="if-name-${id}" placeholder="port1"></div>
+      <div class="col-4"><label class="form-label">타입</label>
+        <select class="form-select form-select-sm" id="if-type-${id}" onchange="toggleVlan(${id})">
+          <option value="physical">Physical</option><option value="vlan">VLAN</option>
+          <option value="loopback">Loopback</option><option value="aggregate">Aggregate</option>
+        </select></div>
+      <div class="col-4"><label class="form-label">역할</label>
+        <select class="form-select form-select-sm" id="if-role-${id}">
+          <option value="lan">LAN</option><option value="wan">WAN</option><option value="dmz">DMZ</option>
+        </select></div>
+      <div class="col-4"><label class="form-label">모드</label>
+        <select class="form-select form-select-sm" id="if-mode-${id}">
+          <option value="static">Static</option><option value="dhcp">DHCP</option><option value="pppoe">PPPoE</option>
+        </select></div>
+      <div class="col-5"><label class="form-label">IP 주소</label><input class="form-control form-control-sm" id="if-ip-${id}" placeholder="192.168.1.1"></div>
+      <div class="col-3"><label class="form-label">서브넷 마스크</label><input class="form-control form-control-sm" id="if-mask-${id}" value="255.255.255.0"></div>
+      <div class="vf-${id} col-3 d-none"><label class="form-label">VLAN ID</label><input class="form-control form-control-sm" id="if-vlanid-${id}" placeholder="10"></div>
+      <div class="vf-${id} col-3 d-none"><label class="form-label">부모 인터페이스</label><input class="form-control form-control-sm" id="if-parent-${id}" placeholder="port2"></div>
+      <div class="col-7"><label class="form-label">허용 접근</label>
+        <div class="check-group">${["ping","https","ssh","http","telnet","snmp"].map(a=>`<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="if-aa-${a}-${id}" checked><label class="form-check-label" for="if-aa-${a}-${id}">${a}</label></div>`).join("")}</div>
+      </div>
+      <div class="col-5"><label class="form-label">별칭(alias)</label><input class="form-control form-control-sm" id="if-alias-${id}" placeholder="LAN Interface"></div>
+    </div>`);
+}
+function toggleVlan(id) {
+  const v = $(`if-type-${id}`).value === "vlan";
+  document.querySelectorAll(`.vf-${id}`).forEach(el => el.classList.toggle("d-none", !v));
+}
+function collectIfaces() {
+  return [...document.querySelectorAll("[id^='if-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    const aa = ["ping","https","ssh","http","telnet","snmp"].filter(a => $(`if-aa-${a}-${id}`)?.checked);
+    return { name: el.value, type: vals(`if-type-${id}`), role: vals(`if-role-${id}`),
+      mode: vals(`if-mode-${id}`), ip: vals(`if-ip-${id}`), mask: vals(`if-mask-${id}`) || "255.255.255.0",
+      vlanid: vals(`if-vlanid-${id}`), parent: vals(`if-parent-${id}`),
+      allowaccess: aa, alias: vals(`if-alias-${id}`) };
+  }).filter(i => i.name);
+}
+
+function addPolicy() {
+  const id = ++C.pol;
+  card("policy-list", `pol-${id}`,
+    `<span><i class="bi bi-shield me-1"></i>정책 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-5"><label class="form-label">정책 이름</label><input class="form-control form-control-sm" id="pl-name-${id}" placeholder="LAN-to-WAN"></div>
+      <div class="col-3"><label class="form-label">액션</label>
+        <select class="form-select form-select-sm" id="pl-act-${id}"><option value="accept">Accept</option><option value="deny">Deny</option></select></div>
+      <div class="col-4"><label class="form-label">로그</label>
+        <select class="form-select form-select-sm" id="pl-log-${id}"><option value="utm">UTM</option><option value="all">All</option><option value="disable">Disable</option></select></div>
+      <div class="col-3"><label class="form-label">소스 인터페이스</label><input class="form-control form-control-sm" id="pl-si-${id}" placeholder="port1"></div>
+      <div class="col-3"><label class="form-label">목적지 인터페이스</label><input class="form-control form-control-sm" id="pl-di-${id}" placeholder="wan1"></div>
+      <div class="col-3"><label class="form-label">소스 주소</label><input class="form-control form-control-sm" id="pl-sa-${id}" value="all"></div>
+      <div class="col-3"><label class="form-label">목적지 주소</label><input class="form-control form-control-sm" id="pl-da-${id}" value="all"></div>
+      <div class="col-5"><label class="form-label">서비스 (쉼표 구분)</label><input class="form-control form-control-sm" id="pl-svc-${id}" value="ALL"></div>
+      <div class="col-3 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="pl-nat-${id}"><label class="form-check-label" for="pl-nat-${id}">NAT</label></div></div>
+      <div class="col-4"><label class="form-label">AV 프로파일</label><input class="form-control form-control-sm" id="pl-av-${id}" placeholder="default"></div>
+      <div class="col-4"><label class="form-label">IPS 센서</label><input class="form-control form-control-sm" id="pl-ips-${id}" placeholder="default"></div>
+      <div class="col-4"><label class="form-label">웹 필터</label><input class="form-control form-control-sm" id="pl-wf-${id}" placeholder="default"></div>
+    </div>`);
+}
+function collectPolicies() {
+  return [...document.querySelectorAll("[id^='pl-name-']")].map((el, i) => {
+    const id = el.id.split("-").pop();
+    return { id: i+1, name: el.value,
+      srcintf: vals(`pl-si-${id}`) || "any", dstintf: vals(`pl-di-${id}`) || "any",
+      srcaddr: (vals(`pl-sa-${id}`) || "all").split(",").map(s=>s.trim()),
+      dstaddr: (vals(`pl-da-${id}`) || "all").split(",").map(s=>s.trim()),
+      service: (vals(`pl-svc-${id}`) || "ALL").split(",").map(s=>s.trim()),
+      action: vals(`pl-act-${id}`) || "accept",
+      nat: $(`pl-nat-${id}`)?.checked || false,
+      logtraffic: vals(`pl-log-${id}`) || "utm",
+      av_profile: vals(`pl-av-${id}`), ips_sensor: vals(`pl-ips-${id}`), webfilter_profile: vals(`pl-wf-${id}`) };
+  }).filter(p => p.name);
+}
+
+function addIpsec() {
+  const id = ++C.ipsec;
+  card("ipsec-list", `ipc-${id}`,
+    `<span><i class="bi bi-lock me-1"></i>IPsec 터널 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">터널 이름</label><input class="form-control form-control-sm" id="ip-name-${id}" placeholder="vpn-to-HQ"></div>
+      <div class="col-4"><label class="form-label">외부 인터페이스</label><input class="form-control form-control-sm" id="ip-intf-${id}" value="wan1"></div>
+      <div class="col-4"><label class="form-label">원격 게이트웨이 IP</label><input class="form-control form-control-sm" id="ip-remote-${id}" placeholder="1.2.3.4"></div>
+      <div class="col-3"><label class="form-label">IKE 버전</label>
+        <select class="form-select form-select-sm" id="ip-ike-${id}"><option value="2">IKEv2</option><option value="1">IKEv1</option></select></div>
+      <div class="col-3"><label class="form-label">Phase1 암호화</label>
+        <select class="form-select form-select-sm" id="ip-p1-${id}"><option value="aes256-sha256">AES256-SHA256</option><option value="aes128-sha256">AES128-SHA256</option></select></div>
+      <div class="col-3"><label class="form-label">DH 그룹</label>
+        <select class="form-select form-select-sm" id="ip-dh-${id}"><option value="14">DH14</option><option value="19">DH19</option><option value="20">DH20</option></select></div>
+      <div class="col-3"><label class="form-label">인증</label>
+        <select class="form-select form-select-sm" id="ip-auth-${id}"><option value="psk">PSK</option><option value="cert">Certificate</option></select></div>
+      <div class="col-6"><label class="form-label">Pre-Shared Key</label><input class="form-control form-control-sm" id="ip-psk-${id}" placeholder="패스워드"></div>
+      <div class="col-6"><label class="form-label">Phase2 암호화</label>
+        <select class="form-select form-select-sm" id="ip-p2-${id}"><option value="aes256-sha256">AES256-SHA256</option><option value="aes128-sha256">AES128-SHA256</option></select></div>
+      <div class="col-3"><label class="form-label">로컬 서브넷</label><input class="form-control form-control-sm" id="ip-src-${id}" placeholder="192.168.1.0"></div>
+      <div class="col-3"><label class="form-label">로컬 마스크</label><input class="form-control form-control-sm" id="ip-sm-${id}" value="255.255.255.0"></div>
+      <div class="col-3"><label class="form-label">원격 서브넷</label><input class="form-control form-control-sm" id="ip-dst-${id}" placeholder="10.0.0.0"></div>
+      <div class="col-3"><label class="form-label">원격 마스크</label><input class="form-control form-control-sm" id="ip-dm-${id}" value="255.255.255.0"></div>
+    </div>`);
+}
+function collectIpsec() {
+  return [...document.querySelectorAll("[id^='ip-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { name: el.value, interface: vals(`ip-intf-${id}`) || "wan1",
+      remote_gw: vals(`ip-remote-${id}`), ike_version: vals(`ip-ike-${id}`) || "2",
+      proposal: vals(`ip-p1-${id}`) || "aes256-sha256", dhgrp: vals(`ip-dh-${id}`) || "14",
+      auth_method: vals(`ip-auth-${id}`) || "psk", psk: vals(`ip-psk-${id}`),
+      phase2_proposal: vals(`ip-p2-${id}`) || "aes256-sha256",
+      src_subnet: vals(`ip-src-${id}`), src_mask: vals(`ip-sm-${id}`) || "255.255.255.0",
+      dst_subnet: vals(`ip-dst-${id}`), dst_mask: vals(`ip-dm-${id}`) || "255.255.255.0" };
+  }).filter(t => t.name);
+}
+
+function collectSslvpn() {
+  const intf = vals("ssl-intf");
+  if (!intf) return null;
+  return { source_interface: intf, port: vals("ssl-port") || "443",
+    servercert: vals("ssl-cert") || "Fortinet_Factory",
+    tunnel_ip_pools: vals("ssl-pool") || "SSLVPN_TUNNEL_ADDR1",
+    dns_server1: vals("ssl-dns1"), dns_server2: vals("ssl-dns2"),
+    portal_name: vals("ssl-portal") || "full-access",
+    split_tunneling: vals("ssl-split") || "disable",
+    idle_timeout: vals("ssl-idle") || "300" };
+}
+
+function addRoute() {
+  const id = ++C.rt;
+  card("route-list", `rt-${id}`,
+    `<span><i class="bi bi-diagram-3 me-1"></i>라우트 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-3"><label class="form-label">목적지 네트워크</label><input class="form-control form-control-sm" id="rt-dst-${id}" value="0.0.0.0"></div>
+      <div class="col-3"><label class="form-label">서브넷 마스크</label><input class="form-control form-control-sm" id="rt-mask-${id}" value="0.0.0.0"></div>
+      <div class="col-3"><label class="form-label">게이트웨이</label><input class="form-control form-control-sm" id="rt-gw-${id}" placeholder="10.0.0.1"></div>
+      <div class="col-3"><label class="form-label">인터페이스</label><input class="form-control form-control-sm" id="rt-dev-${id}" placeholder="wan1"></div>
+      <div class="col-3"><label class="form-label">AD Distance</label><input class="form-control form-control-sm" id="rt-dist-${id}" value="10"></div>
+      <div class="col-9"><label class="form-label">설명</label><input class="form-control form-control-sm" id="rt-cmt-${id}" placeholder="기본 게이트웨이"></div>
+    </div>`);
+}
+function collectRoutes() {
+  return [...document.querySelectorAll("[id^='rt-dst-']")].map((el, i) => {
+    const id = el.id.split("-").pop();
+    return { id: i+1, dst: el.value || "0.0.0.0", dst_mask: vals(`rt-mask-${id}`) || "0.0.0.0",
+      gateway: vals(`rt-gw-${id}`), device: vals(`rt-dev-${id}`),
+      distance: vals(`rt-dist-${id}`) || "10", comment: vals(`rt-cmt-${id}`) };
+  });
+}
+
+function addAv() {
+  const id = ++C.av;
+  card("av-list", `av-${id}`,
+    `<span><i class="bi bi-virus me-1"></i>AV 프로파일 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-6"><label class="form-label">프로파일 이름</label><input class="form-control form-control-sm" id="av-name-${id}" placeholder="custom-av"></div>
+      <div class="col-6"><label class="form-label">설명</label><input class="form-control form-control-sm" id="av-cmt-${id}"></div>
+      <div class="col-12"><label class="form-label">스캔 프로토콜</label>
+        <div class="check-group">${["http","ftp","imap","pop3","smtp","mapi"].map(p=>`<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="av-${p}-${id}" checked><label class="form-check-label" for="av-${p}-${id}">${p.toUpperCase()}</label></div>`).join("")}</div>
+      </div>
+    </div>`);
+}
+function collectAv() {
+  return [...document.querySelectorAll("[id^='av-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    const p = { name: el.value, comment: vals(`av-cmt-${id}`) };
+    ["http","ftp","imap","pop3","smtp","mapi"].forEach(pr => { p[`scan_${pr}`] = $(`av-${pr}-${id}`)?.checked ?? true; });
+    return p;
+  }).filter(p => p.name);
+}
+
+function addIps() {
+  const id = ++C.ips;
+  card("ips-list", `ips-${id}`,
+    `<span><i class="bi bi-bug me-1"></i>IPS 센서 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-6"><label class="form-label">센서 이름</label><input class="form-control form-control-sm" id="is-name-${id}" placeholder="custom-ips"></div>
+      <div class="col-6"><label class="form-label">설명</label><input class="form-control form-control-sm" id="is-cmt-${id}"></div>
+      <div class="col-6"><label class="form-label">차단 심각도</label>
+        <select class="form-select form-select-sm" id="is-sev-${id}">
+          <option value="critical high">Critical + High</option>
+          <option value="critical high medium">Critical + High + Medium</option>
+          <option value="critical">Critical만</option>
+        </select></div>
+      <div class="col-6"><label class="form-label">악성 URL 차단</label>
+        <select class="form-select form-select-sm" id="is-url-${id}"><option value="enable">활성화</option><option value="disable">비활성화</option></select></div>
+    </div>`);
+}
+function collectIps() {
+  return [...document.querySelectorAll("[id^='is-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { name: el.value, comment: vals(`is-cmt-${id}`),
+      block_malicious_url: vals(`is-url-${id}`) || "enable",
+      entries: [{ severity: vals(`is-sev-${id}`) || "critical high", action: "block" }] };
+  }).filter(s => s.name);
+}
+
+function addWf() {
+  const id = ++C.wf;
+  const cats = [{k:"adult",l:"성인"},{k:"gambling",l:"도박"},{k:"hacking",l:"해킹"},{k:"malware",l:"악성코드"},
+                {k:"phishing",l:"피싱"},{k:"p2p",l:"P2P"},{k:"social_media",l:"소셜미디어"},{k:"streaming",l:"스트리밍"}];
+  card("wf-list", `wf-${id}`,
+    `<span><i class="bi bi-globe me-1"></i>웹 필터 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-5"><label class="form-label">프로파일 이름</label><input class="form-control form-control-sm" id="wf-name-${id}" placeholder="custom-web"></div>
+      <div class="col-3"><label class="form-label">세이프서치</label>
+        <select class="form-select form-select-sm" id="wf-safe-${id}"><option value="enable">활성화</option><option value="disable">비활성화</option></select></div>
+      <div class="col-4"><label class="form-label">URL 로그</label>
+        <select class="form-select form-select-sm" id="wf-log-${id}"><option value="disable">비활성화</option><option value="enable">활성화</option></select></div>
+      <div class="col-12"><label class="form-label">차단 카테고리</label>
+        <div class="check-group">${cats.map(c=>`<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="wf-${c.k}-${id}" checked><label class="form-check-label" for="wf-${c.k}-${id}">${c.l}</label></div>`).join("")}</div>
+      </div>
+    </div>`);
+}
+function collectWf() {
+  const catKeys = ["adult","gambling","hacking","malware","phishing","p2p","social_media","streaming"];
+  return [...document.querySelectorAll("[id^='wf-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { name: el.value, safe_search: vals(`wf-safe-${id}`) || "enable",
+      log_all_url: vals(`wf-log-${id}`) || "disable",
+      blocked_categories: catKeys.filter(k => $(`wf-${k}-${id}`)?.checked) };
+  }).filter(p => p.name);
+}
+
+async function generate() {
+  const payload = {
+    interfaces: collectIfaces(), policies: collectPolicies(),
+    ipsec_tunnels: collectIpsec(), sslvpn: collectSslvpn(),
+    static_routes: collectRoutes(), av_profiles: collectAv(),
+    ips_sensors: collectIps(), webfilter_profiles: collectWf(),
+  };
+  const out = $("output");
+  out.textContent = "생성 중...";
+  try {
+    const r = await fetch("/api/generate", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+    const d = await r.json();
+    out.textContent = d.error ? "오류: " + d.error : d.config;
+  } catch(e) { out.textContent = "오류: " + e.message; }
+}
+
+function copyOut() {
+  navigator.clipboard.writeText($("output").textContent).then(() => {
+    const b = $("btn-copy");
+    b.innerHTML = '<i class="bi bi-check2 me-1"></i>복사됨';
+    setTimeout(() => { b.innerHTML = '<i class="bi bi-clipboard me-1"></i>복사'; }, 1800);
+  });
+}
+async function dlOut() {
+  const r = await fetch("/api/download", { method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ config: $("output").textContent }) });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = "fortinet_config.conf"; a.click();
+}
