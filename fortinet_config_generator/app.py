@@ -1,0 +1,59 @@
+from flask import Flask, render_template, request, jsonify, Response
+from generators.interface import generate_interface_config
+from generators.firewall import generate_firewall_config, generate_address_config
+from generators.vpn import generate_ipsec_config, generate_sslvpn_config
+from generators.routing import (
+    generate_static_routes, generate_av_profile,
+    generate_ips_sensor, generate_webfilter_profile,
+)
+
+app = Flask(__name__)
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/api/generate", methods=["POST"])
+def generate():
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "No data provided"}), 400
+    section_map = [
+        ("interfaces", generate_interface_config, "인터페이스 설정"),
+        ("addresses", generate_address_config, "방화벽 주소 객체"),
+        ("policies", generate_firewall_config, "방화벽 정책"),
+        ("ipsec_tunnels", generate_ipsec_config, "IPsec VPN"),
+        ("static_routes", generate_static_routes, "정적 라우팅"),
+        ("av_profiles", generate_av_profile, "안티바이러스 프로파일"),
+        ("ips_sensors", generate_ips_sensor, "IPS 센서"),
+        ("webfilter_profiles", generate_webfilter_profile, "웹 필터 프로파일"),
+    ]
+    parts = []
+    for key, fn, title in section_map:
+        if data.get(key):
+            cfg = fn(data[key])
+            if cfg:
+                parts.append(f"! ========== {title} ==========\n{cfg}\n")
+    if data.get("sslvpn") and data["sslvpn"].get("source_interface"):
+        cfg = generate_sslvpn_config(data["sslvpn"])
+        if cfg:
+            parts.append(f"! ========== SSL-VPN ==========\n{cfg}\n")
+    if not parts:
+        return jsonify({"error": "생성할 설정 항목이 없습니다."}), 400
+    return jsonify({"config": "\n".join(parts)})
+
+
+@app.route("/api/download", methods=["POST"])
+def download():
+    data = request.get_json()
+    return Response(
+        data.get("config", ""),
+        mimetype="text/plain",
+        headers={"Content-Disposition": 'attachment; filename="fortinet_config.conf"'},
+    )
+
+
+if __name__ == "__main__":
+    app.run(debug=True, host="0.0.0.0", port=5000)

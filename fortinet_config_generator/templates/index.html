@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fortinet 컨피그 생성기</title>
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css"/>
+  <link rel="stylesheet" href="/static/vendor/bootstrap-icons.css"/>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark mb-3 px-3">
+  <span class="navbar-brand fw-bold fs-6">
+    <i class="bi bi-shield-lock-fill me-2 text-danger"></i>Fortinet 컨피그 생성기
+  </span>
+  <span class="text-secondary small">FortiOS CLI Config Generator</span>
+</nav>
+
+<div class="container-fluid">
+  <div class="row g-3">
+    <!-- 왼쪽: 입력 폼 -->
+    <div class="col-lg-6">
+      <ul class="nav nav-tabs mb-3" id="mainTabs">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-iface"><i class="bi bi-hdd-network me-1"></i>인터페이스</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-fw"><i class="bi bi-shield me-1"></i>방화벽</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-vpn"><i class="bi bi-lock me-1"></i>VPN</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-sec"><i class="bi bi-diagram-3 me-1"></i>라우팅/보안</a></li>
+      </ul>
+
+      <div class="tab-content" style="max-height:calc(100vh - 220px); overflow-y:auto;">
+
+        <!-- 인터페이스 탭 -->
+        <div class="tab-pane fade show active" id="tab-iface">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <small class="text-muted">인터페이스 / VLAN 설정</small>
+            <button class="btn btn-sm btn-outline-primary" onclick="addIface()"><i class="bi bi-plus-lg"></i> 추가</button>
+          </div>
+          <div id="iface-list"></div>
+        </div>
+
+        <!-- 방화벽 탭 -->
+        <div class="tab-pane fade" id="tab-fw">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <small class="text-muted">방화벽 정책</small>
+            <button class="btn btn-sm btn-outline-primary" onclick="addPolicy()"><i class="bi bi-plus-lg"></i> 추가</button>
+          </div>
+          <div id="policy-list"></div>
+        </div>
+
+        <!-- VPN 탭 -->
+        <div class="tab-pane fade" id="tab-vpn">
+          <ul class="nav nav-pills mb-2">
+            <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#vpn-ipsec">IPsec</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#vpn-ssl">SSL-VPN</a></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="vpn-ipsec">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">IPsec 터널</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addIpsec()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="ipsec-list"></div>
+            </div>
+            <div class="tab-pane fade" id="vpn-ssl">
+              <div class="row g-2 mt-1">
+                <div class="col-4"><label class="form-label">외부 인터페이스</label><input class="form-control form-control-sm" id="ssl-intf" placeholder="wan1"></div>
+                <div class="col-4"><label class="form-label">포트</label><input class="form-control form-control-sm" id="ssl-port" value="443"></div>
+                <div class="col-4"><label class="form-label">서버 인증서</label><input class="form-control form-control-sm" id="ssl-cert" value="Fortinet_Factory"></div>
+                <div class="col-4"><label class="form-label">IP Pool</label><input class="form-control form-control-sm" id="ssl-pool" value="SSLVPN_TUNNEL_ADDR1"></div>
+                <div class="col-4"><label class="form-label">DNS1</label><input class="form-control form-control-sm" id="ssl-dns1" placeholder="8.8.8.8"></div>
+                <div class="col-4"><label class="form-label">DNS2</label><input class="form-control form-control-sm" id="ssl-dns2" placeholder="8.8.4.4"></div>
+                <div class="col-4"><label class="form-label">포털 이름</label><input class="form-control form-control-sm" id="ssl-portal" value="full-access"></div>
+                <div class="col-4"><label class="form-label">분할 터널링</label>
+                  <select class="form-select form-select-sm" id="ssl-split"><option value="disable">비활성화</option><option value="enable">활성화</option></select></div>
+                <div class="col-4"><label class="form-label">Idle Timeout(초)</label><input class="form-control form-control-sm" id="ssl-idle" value="300"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 라우팅/보안 탭 -->
+        <div class="tab-pane fade" id="tab-sec">
+          <ul class="nav nav-pills mb-2">
+            <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#sec-rt">라우팅</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sec-av">AntiVirus</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sec-ips">IPS</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sec-wf">웹필터</a></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="sec-rt">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">정적 라우팅</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addRoute()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="route-list"></div>
+            </div>
+            <div class="tab-pane fade" id="sec-av">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">AntiVirus 프로파일</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addAv()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="av-list"></div>
+            </div>
+            <div class="tab-pane fade" id="sec-ips">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">IPS 센서</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addIps()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="ips-list"></div>
+            </div>
+            <div class="tab-pane fade" id="sec-wf">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">웹 필터 프로파일</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addWf()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="wf-list"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 오른쪽: 출력 -->
+    <div class="col-lg-6">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-semibold small"><i class="bi bi-code-slash me-1"></i>생성된 FortiOS 컨피그</span>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="generate()"><i class="bi bi-lightning-fill me-1"></i>컨피그 생성</button>
+          <button class="btn btn-outline-secondary btn-sm" id="btn-copy" onclick="copyOut()"><i class="bi bi-clipboard me-1"></i>복사</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="dlOut()"><i class="bi bi-download me-1"></i>다운로드</button>
+        </div>
+      </div>
+      <pre id="output" class="config-box">여기에 생성된 FortiOS CLI 컨피그가 표시됩니다...</pre>
+    </div>
+  </div>
+</div>
+
+<script src="/static/vendor/bootstrap.bundle.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
