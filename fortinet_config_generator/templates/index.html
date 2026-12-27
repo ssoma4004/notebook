@@ -25,6 +25,7 @@
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-fw"><i class="bi bi-shield me-1"></i>방화벽</a></li>
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-vpn"><i class="bi bi-lock me-1"></i>VPN</a></li>
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-sec"><i class="bi bi-diagram-3 me-1"></i>라우팅/보안</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-obj"><i class="bi bi-collection me-1"></i>객체/시스템</a></li>
       </ul>
 
       <div class="tab-content" style="max-height:calc(100vh - 220px); overflow-y:auto;">
@@ -115,6 +116,73 @@
               </div>
               <div id="wf-list"></div>
             </div>
+          </div>
+        </div>
+
+        <!-- 객체/시스템 탭 -->
+        <div class="tab-pane fade" id="tab-obj">
+          <ul class="nav nav-pills mb-2">
+            <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#obj-svc">서비스 객체</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#obj-svcgrp">서비스 그룹</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#obj-ha">HA 설정</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#obj-admin">관리자 계정</a></li>
+          </ul>
+          <div class="tab-content">
+
+            <!-- 서비스 객체 -->
+            <div class="tab-pane fade show active" id="obj-svc">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">커스텀 서비스 객체</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addSvc()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="svc-list"></div>
+            </div>
+
+            <!-- 서비스 그룹 -->
+            <div class="tab-pane fade" id="obj-svcgrp">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">서비스 그룹 (멤버 쉼표 구분)</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addSvcGrp()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="svcgrp-list"></div>
+            </div>
+
+            <!-- HA 설정 -->
+            <div class="tab-pane fade" id="obj-ha">
+              <div class="row g-2 mt-1">
+                <div class="col-4">
+                  <label class="form-label">HA 모드</label>
+                  <select class="form-select form-select-sm" id="ha-mode">
+                    <option value="">-- 미사용 --</option>
+                    <option value="a-p">Active-Passive</option>
+                    <option value="a-a">Active-Active</option>
+                  </select>
+                </div>
+                <div class="col-4"><label class="form-label">그룹 ID</label><input class="form-control form-control-sm" id="ha-gid" placeholder="1"></div>
+                <div class="col-4"><label class="form-label">그룹 이름</label><input class="form-control form-control-sm" id="ha-gname" placeholder="FG-HA"></div>
+                <div class="col-4"><label class="form-label">HA 패스워드</label><input class="form-control form-control-sm" id="ha-pw" placeholder="ha_password"></div>
+                <div class="col-4"><label class="form-label">Priority (1-255)</label><input class="form-control form-control-sm" id="ha-prio" placeholder="128"></div>
+                <div class="col-4"><label class="form-label">Heartbeat 인터페이스</label><input class="form-control form-control-sm" id="ha-hbdev" placeholder="port3"></div>
+                <div class="col-6"><label class="form-label">모니터 인터페이스 (쉼표 구분)</label><input class="form-control form-control-sm" id="ha-mon" placeholder="port1, port2"></div>
+                <div class="col-6">
+                  <label class="form-label">세션 동기화</label>
+                  <select class="form-select form-select-sm" id="ha-sess">
+                    <option value="enable">활성화</option>
+                    <option value="disable">비활성화</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 관리자 계정 -->
+            <div class="tab-pane fade" id="obj-admin">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">관리자 계정</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addAdmin()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="admin-list"></div>
+            </div>
+
           </div>
         </div>
 

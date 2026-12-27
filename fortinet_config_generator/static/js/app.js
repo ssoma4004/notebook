@@ -1,4 +1,4 @@
-let C = {iface:0, pol:0, ipsec:0, rt:0, av:0, ips:0, wf:0};
+let C = {iface:0, pol:0, ipsec:0, rt:0, av:0, ips:0, wf:0, svc:0, svcgrp:0, admin:0};
 const $= id => document.getElementById(id);
 const vals = id => $( id)?.value || "";
 
@@ -235,12 +235,96 @@ function collectWf() {
   }).filter(p => p.name);
 }
 
+function addSvc() {
+  const id = ++C.svc;
+  card("svc-list", `svc-${id}`,
+    `<span><i class="bi bi-gear me-1"></i>서비스 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">서비스 이름</label><input class="form-control form-control-sm" id="sv-name-${id}" placeholder="CUSTOM-HTTP"></div>
+      <div class="col-4"><label class="form-label">프로토콜</label>
+        <select class="form-select form-select-sm" id="sv-proto-${id}">
+          <option value="TCP/UDP/SCTP">TCP/UDP/SCTP</option><option value="TCP">TCP</option>
+          <option value="UDP">UDP</option><option value="ICMP">ICMP</option>
+        </select></div>
+      <div class="col-4"><label class="form-label">설명</label><input class="form-control form-control-sm" id="sv-cmt-${id}"></div>
+      <div class="col-6"><label class="form-label">TCP 포트 범위</label><input class="form-control form-control-sm" id="sv-tcp-${id}" placeholder="8080-8090"></div>
+      <div class="col-6"><label class="form-label">UDP 포트 범위</label><input class="form-control form-control-sm" id="sv-udp-${id}" placeholder=""></div>
+    </div>`);
+}
+function collectSvc() {
+  return [...document.querySelectorAll("[id^='sv-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { name: el.value, protocol: vals(`sv-proto-${id}`) || "TCP/UDP/SCTP",
+      tcp_portrange: vals(`sv-tcp-${id}`), udp_portrange: vals(`sv-udp-${id}`),
+      comment: vals(`sv-cmt-${id}`) };
+  }).filter(s => s.name);
+}
+
+function addSvcGrp() {
+  const id = ++C.svcgrp;
+  card("svcgrp-list", `svcgrp-${id}`,
+    `<span><i class="bi bi-collection me-1"></i>서비스 그룹 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-5"><label class="form-label">그룹 이름</label><input class="form-control form-control-sm" id="sg-name-${id}" placeholder="WEB-SERVICES"></div>
+      <div class="col-7"><label class="form-label">멤버 (쉼표 구분)</label><input class="form-control form-control-sm" id="sg-mem-${id}" placeholder="HTTP, HTTPS, CUSTOM-HTTP"></div>
+      <div class="col-12"><label class="form-label">설명</label><input class="form-control form-control-sm" id="sg-cmt-${id}"></div>
+    </div>`);
+}
+function collectSvcGrp() {
+  return [...document.querySelectorAll("[id^='sg-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { name: el.value,
+      members: vals(`sg-mem-${id}`).split(",").map(s=>s.trim()).filter(Boolean),
+      comment: vals(`sg-cmt-${id}`) };
+  }).filter(g => g.name && g.members.length);
+}
+
+function collectHa() {
+  const mode = vals("ha-mode");
+  if (!mode) return null;
+  return { mode,
+    group_id: vals("ha-gid") || "1",
+    group_name: vals("ha-gname"),
+    password: vals("ha-pw"),
+    priority: vals("ha-prio") || "128",
+    hbdev: vals("ha-hbdev"),
+    monitor: vals("ha-mon").split(",").map(s=>s.trim()).filter(Boolean),
+    session_sync: vals("ha-sess") || "enable" };
+}
+
+function addAdmin() {
+  const id = ++C.admin;
+  card("admin-list", `adm-${id}`,
+    `<span><i class="bi bi-person-lock me-1"></i>관리자 #${id}</span>`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">계정 이름</label><input class="form-control form-control-sm" id="ad-name-${id}" placeholder="admin2"></div>
+      <div class="col-4"><label class="form-label">패스워드</label><input class="form-control form-control-sm" type="password" id="ad-pw-${id}"></div>
+      <div class="col-4"><label class="form-label">접근 프로파일</label>
+        <select class="form-select form-select-sm" id="ad-prof-${id}">
+          <option value="super_admin">super_admin</option>
+          <option value="prof_admin">prof_admin</option>
+          <option value="read_only">read_only</option>
+        </select></div>
+      <div class="col-12"><label class="form-label">신뢰할 수 있는 IP (쉼표 구분)</label><input class="form-control form-control-sm" id="ad-hosts-${id}" placeholder="192.168.1.0/24, 10.0.0.1/32"></div>
+    </div>`);
+}
+function collectAdmins() {
+  return [...document.querySelectorAll("[id^='ad-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { name: el.value, password: vals(`ad-pw-${id}`),
+      profile: vals(`ad-prof-${id}`) || "super_admin",
+      trusted_hosts: vals(`ad-hosts-${id}`).split(",").map(s=>s.trim()).filter(Boolean) };
+  }).filter(a => a.name);
+}
+
 async function generate() {
   const payload = {
     interfaces: collectIfaces(), policies: collectPolicies(),
     ipsec_tunnels: collectIpsec(), sslvpn: collectSslvpn(),
     static_routes: collectRoutes(), av_profiles: collectAv(),
     ips_sensors: collectIps(), webfilter_profiles: collectWf(),
+    services: collectSvc(), service_groups: collectSvcGrp(),
+    ha: collectHa(), admins: collectAdmins(),
   };
   const out = $("output");
   out.textContent = "생성 중...";
