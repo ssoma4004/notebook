@@ -6,6 +6,10 @@ from generators.routing import (
     generate_static_routes, generate_av_profile,
     generate_ips_sensor, generate_webfilter_profile,
 )
+from generators.objects import (
+    generate_service_config, generate_service_group_config,
+    generate_ha_config, generate_admin_config,
+)
 
 app = Flask(__name__)
 
@@ -29,6 +33,9 @@ def generate():
         ("av_profiles", generate_av_profile, "안티바이러스 프로파일"),
         ("ips_sensors", generate_ips_sensor, "IPS 센서"),
         ("webfilter_profiles", generate_webfilter_profile, "웹 필터 프로파일"),
+        ("services", generate_service_config, "서비스 객체"),
+        ("service_groups", generate_service_group_config, "서비스 그룹"),
+        ("admins", generate_admin_config, "관리자 계정"),
     ]
     parts = []
     for key, fn, title in section_map:
@@ -36,6 +43,10 @@ def generate():
             cfg = fn(data[key])
             if cfg:
                 parts.append(f"! ========== {title} ==========\n{cfg}\n")
+    if data.get("ha") and data["ha"].get("mode"):
+        cfg = generate_ha_config(data["ha"])
+        if cfg:
+            parts.append(f"! ========== HA 설정 ==========\n{cfg}\n")
     if data.get("sslvpn") and data["sslvpn"].get("source_interface"):
         cfg = generate_sslvpn_config(data["sslvpn"])
         if cfg:
