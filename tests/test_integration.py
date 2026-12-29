@@ -129,11 +129,14 @@ def test_preset_save_list_load_delete(client):
         "interfaces": [{"name": "port1", "ip": "1.2.3.4", "mask": "255.255.255.0"}]
     }
 
+    # 사전 클린업 (이전 실행 잔존 파일 제거)
+    client.delete(f"/api/presets/{preset_name}")
+
     # 저장
     r = client.post(f"/api/presets/{preset_name}", json=payload)
-    assert r.status_code in (201, 409)  # 201 신규, 409 이미 존재
+    assert r.status_code == 201
 
-    # 덮어쓰기 (기존 존재 시에도 안전하게)
+    # 덮어쓰기
     r = client.post(f"/api/presets/{preset_name}/overwrite", json=payload)
     assert r.status_code == 200
 
