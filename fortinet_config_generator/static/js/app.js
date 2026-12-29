@@ -318,6 +318,7 @@ function collectAdmins() {
 }
 
 async function generate() {
+  if (typeof savePrevConfig === "function") savePrevConfig();
   const payload = {
     interfaces: collectIfaces(), policies: collectPolicies(),
     ipsec_tunnels: collectIpsec(), sslvpn: collectSslvpn(),

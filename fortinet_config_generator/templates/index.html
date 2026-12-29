@@ -248,9 +248,19 @@
           <button class="btn btn-success btn-sm" onclick="generate()"><i class="bi bi-lightning-fill me-1"></i>컨피그 생성</button>
           <button class="btn btn-outline-secondary btn-sm" id="btn-copy" onclick="copyOut()"><i class="bi bi-clipboard me-1"></i>복사</button>
           <button class="btn btn-outline-secondary btn-sm" onclick="dlOut()"><i class="bi bi-download me-1"></i>다운로드</button>
+          <button class="btn btn-outline-info btn-sm" onclick="toggleDiff()"><i class="bi bi-file-diff me-1"></i>Diff 비교</button>
         </div>
       </div>
       <pre id="output" class="config-box">여기에 생성된 FortiOS CLI 컨피그가 표시됩니다...</pre>
+
+      <!-- Diff 패널 -->
+      <div id="diff-panel" class="d-none mt-2">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="fw-semibold small"><i class="bi bi-file-diff me-1"></i>변경 내역 (이전 → 현재)</span>
+          <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="toggleDiff()"><i class="bi bi-x"></i> 닫기</button>
+        </div>
+        <div id="diff-content" class="diff-panel border border-secondary rounded p-2"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -280,5 +290,6 @@
 <script src="/static/vendor/bootstrap.bundle.min.js"></script>
 <script src="/static/js/app.js"></script>
 <script src="/static/js/presets.js"></script>
+<script src="/static/js/diff.js"></script>
 </body>
 </html>

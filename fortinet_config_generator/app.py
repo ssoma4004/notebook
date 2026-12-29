@@ -1,3 +1,4 @@
+import difflib
 from flask import Flask, render_template, request, jsonify, Response
 from validators import validate_payload
 from generators.interface import generate_interface_config
@@ -111,6 +112,23 @@ def api_delete_preset(name):
         return jsonify({"deleted": name}), 200
     except FileNotFoundError:
         return jsonify({"error": f"프리셋 '{name}' 을(를) 찾을 수 없습니다."}), 404
+
+
+@app.route("/api/diff", methods=["POST"])
+def api_diff():
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "No data provided"}), 400
+    config_a = data.get("config_a", "")
+    config_b = data.get("config_b", "")
+    lines_a = config_a.splitlines()
+    lines_b = config_b.splitlines()
+    diff_lines = list(difflib.unified_diff(lines_a, lines_b, lineterm=""))
+    truncated = False
+    if len(diff_lines) > 1000:
+        diff_lines = diff_lines[:500]
+        truncated = True
+    return jsonify({"diff": diff_lines, "truncated": truncated})
 
 
 @app.route("/api/download", methods=["POST"])
