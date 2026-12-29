@@ -1,4 +1,4 @@
-def generate_interface_config(interfaces):
+def generate_interface_config(interfaces, renderer=None):
     if not interfaces:
         return ""
     lines = ["config system interface"]

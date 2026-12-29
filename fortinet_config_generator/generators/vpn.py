@@ -1,4 +1,4 @@
-def generate_ipsec_config(tunnels):
+def generate_ipsec_config(tunnels, renderer=None):
     if not tunnels:
         return ""
     lines = []
@@ -10,7 +10,9 @@ def generate_ipsec_config(tunnels):
         lines.append(f'    edit "{name}"')
         lines.append("        set type static")
         lines.append(f'        set interface "{t.get("interface", "wan1")}"')
-        lines.append(f"        set ike-version {t.get('ike_version', '2')}")
+        ike_key = renderer.get("ike_version_key") if renderer else "set ike-version"
+        if ike_key:
+            lines.append(f"        {ike_key} {t.get('ike_version', '2')}")
         lines.append("        set peertype any")
         if t.get("remote_gw"):
             lines.append(f"        set remote-gw {t['remote_gw']}")

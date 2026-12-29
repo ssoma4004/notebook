@@ -1,5 +1,6 @@
+import difflib
 from flask import Flask, render_template, request, jsonify, Response
-from generators.interface import generate_interface_config
+from validators import validate_payload
 from generators.firewall import generate_firewall_config, generate_address_config
 from generators.vpn import generate_ipsec_config, generate_sslvpn_config
 from generators.routing import (
@@ -10,6 +11,8 @@ from generators.objects import (
     generate_service_config, generate_service_group_config,
     generate_ha_config, generate_admin_config,
 )
+from renderers import render_config
+from preset_store import save_preset, load_preset, list_presets, delete_preset
 
 app = Flask(__name__)
 
@@ -24,11 +27,15 @@ def generate():
     data = request.get_json()
     if not data:
         return jsonify({"error": "No data provided"}), 400
+    errors = validate_payload(data)
+    if errors:
+        return jsonify({"errors": errors}), 400
+    version = data.get("version", "7.2")
     section_map = [
-        ("interfaces", generate_interface_config, "인터페이스 설정"),
+        ("interfaces", None, "인터페이스 설정"),
         ("addresses", generate_address_config, "방화벽 주소 객체"),
         ("policies", generate_firewall_config, "방화벽 정책"),
-        ("ipsec_tunnels", generate_ipsec_config, "IPsec VPN"),
+        ("ipsec_tunnels", None, "IPsec VPN"),
         ("static_routes", generate_static_routes, "정적 라우팅"),
         ("av_profiles", generate_av_profile, "안티바이러스 프로파일"),
         ("ips_sensors", generate_ips_sensor, "IPS 센서"),
@@ -40,7 +47,13 @@ def generate():
     parts = []
     for key, fn, title in section_map:
         if data.get(key):
-            cfg = fn(data[key])
+            if fn is None:
+                # 버전별 렌더러를 사용하는 섹션
+                key_map = {"ipsec_tunnels": "ipsec", "interfaces": "interface"}
+                section_key = key_map.get(key, key)
+                cfg = render_config(section_key, data[key], version)
+            else:
+                cfg = fn(data[key])
             if cfg:
                 parts.append(f"! ========== {title} ==========\n{cfg}\n")
     if data.get("ha") and data["ha"].get("mode"):
@@ -56,9 +69,81 @@ def generate():
     return jsonify({"config": "\n".join(parts)})
 
 
+@app.route("/api/presets", methods=["GET"])
+def api_list_presets():
+    return jsonify({"presets": list_presets()})
+
+
+@app.route("/api/presets/<name>", methods=["GET"])
+def api_get_preset(name):
+    try:
+        data = load_preset(name)
+        return jsonify(data)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except FileNotFoundError:
+        return jsonify({"error": f"프리셋 '{name}' 을(를) 찾을 수 없습니다."}), 404
+
+
+@app.route("/api/presets/<name>", methods=["POST"])
+def api_save_preset(name):
+    payload = request.get_json()
+    if payload is None:
+        return jsonify({"error": "No data provided"}), 400
+    try:
+        save_preset(name, payload, overwrite=False)
+        return jsonify({"saved": name}), 201
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except FileExistsError:
+        return jsonify({"exists": True, "name": name}), 409
+
+
+@app.route("/api/presets/<name>/overwrite", methods=["POST"])
+def api_overwrite_preset(name):
+    payload = request.get_json()
+    if payload is None:
+        return jsonify({"error": "No data provided"}), 400
+    try:
+        save_preset(name, payload, overwrite=True)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"saved": name}), 200
+
+
+@app.route("/api/presets/<name>", methods=["DELETE"])
+def api_delete_preset(name):
+    try:
+        delete_preset(name)
+        return jsonify({"deleted": name}), 200
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except FileNotFoundError:
+        return jsonify({"error": f"프리셋 '{name}' 을(를) 찾을 수 없습니다."}), 404
+
+
+@app.route("/api/diff", methods=["POST"])
+def api_diff():
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "No data provided"}), 400
+    config_a = data.get("config_a", "")
+    config_b = data.get("config_b", "")
+    lines_a = config_a.splitlines()
+    lines_b = config_b.splitlines()
+    diff_lines = list(difflib.unified_diff(lines_a, lines_b, lineterm=""))
+    truncated = False
+    if len(diff_lines) > 1000:
+        diff_lines = diff_lines[:500]
+        truncated = True
+    return jsonify({"diff": diff_lines, "truncated": truncated})
+
+
 @app.route("/api/download", methods=["POST"])
 def download():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "No data provided"}), 400
     return Response(
         data.get("config", ""),
         mimetype="text/plain",

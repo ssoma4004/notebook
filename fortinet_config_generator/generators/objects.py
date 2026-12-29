@@ -79,7 +79,6 @@ def generate_admin_config(admins):
             hosts = a["trusted_hosts"] if isinstance(a["trusted_hosts"], list) else [a["trusted_hosts"]]
             for i, h in enumerate(hosts[:10], 1):
                 lines.append(f"        set trusthost{i} {h}")
-        gui_access = a.get("gui_access", "https")
         lines.append(f"        set gui-ignore-release-overview-version enable")
         lines.append("    next")
     lines.append("end")
