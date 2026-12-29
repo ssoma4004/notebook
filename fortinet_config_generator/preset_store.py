@@ -14,7 +14,14 @@ def _ensure_dir(path: str) -> None:
 
 
 def _preset_path(name: str) -> str:
-    return os.path.join(PRESET_DIR, f"{name}.json")
+    safe = os.path.basename(name)
+    if not safe or safe != name:
+        raise ValueError(f"Invalid preset name: {name!r}")
+    resolved = os.path.realpath(os.path.join(PRESET_DIR, f"{safe}.json"))
+    base = os.path.realpath(PRESET_DIR)
+    if not resolved.startswith(base + os.sep) and resolved != base:
+        raise ValueError(f"Invalid preset name: {name!r}")
+    return resolved
 
 
 def save_preset(name: str, data: dict, overwrite: bool = False) -> None:

@@ -55,3 +55,21 @@ def test_delete_missing_raises():
 
 def test_list_empty():
     assert preset_store.list_presets() == []
+
+
+def test_save_path_traversal(tmp_path, monkeypatch):
+    monkeypatch.setattr(preset_store, "PRESET_DIR", str(tmp_path))
+    with pytest.raises(ValueError):
+        preset_store.save_preset("../../etc/passwd", {})
+
+
+def test_load_path_traversal(tmp_path, monkeypatch):
+    monkeypatch.setattr(preset_store, "PRESET_DIR", str(tmp_path))
+    with pytest.raises(ValueError):
+        preset_store.load_preset("../secret")
+
+
+def test_delete_path_traversal(tmp_path, monkeypatch):
+    monkeypatch.setattr(preset_store, "PRESET_DIR", str(tmp_path))
+    with pytest.raises(ValueError):
+        preset_store.delete_preset("../secret")
