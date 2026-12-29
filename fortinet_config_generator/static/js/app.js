@@ -12,7 +12,7 @@ function card(containerId, cid, titleHtml, bodyHtml) {
 function addIface() {
   const id = ++C.iface;
   card("iface-list", `iface-${id}`,
-    `<span><i class="bi bi-hdd-network me-1"></i>인터페이스 #${id}</span>`,
+    `<span><i class="bi bi-hdd-network me-1"></i>인터페이스<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-4"><label class="form-label">이름</label><input class="form-control form-control-sm" id="if-name-${id}" placeholder="port1"></div>
       <div class="col-4"><label class="form-label">타입</label>
@@ -56,7 +56,7 @@ function collectIfaces() {
 function addPolicy() {
   const id = ++C.pol;
   card("policy-list", `pol-${id}`,
-    `<span><i class="bi bi-shield me-1"></i>정책 #${id}</span>`,
+    `<span><i class="bi bi-shield me-1"></i>정책<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-5"><label class="form-label">정책 이름</label><input class="form-control form-control-sm" id="pl-name-${id}" placeholder="LAN-to-WAN"></div>
       <div class="col-3"><label class="form-label">액션</label>
@@ -92,7 +92,7 @@ function collectPolicies() {
 function addIpsec() {
   const id = ++C.ipsec;
   card("ipsec-list", `ipc-${id}`,
-    `<span><i class="bi bi-lock me-1"></i>IPsec 터널 #${id}</span>`,
+    `<span><i class="bi bi-lock me-1"></i>IPsec 터널<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-4"><label class="form-label">터널 이름</label><input class="form-control form-control-sm" id="ip-name-${id}" placeholder="vpn-to-HQ"></div>
       <div class="col-4"><label class="form-label">외부 인터페이스</label><input class="form-control form-control-sm" id="ip-intf-${id}" value="wan1"></div>
@@ -142,7 +142,7 @@ function collectSslvpn() {
 function addRoute() {
   const id = ++C.rt;
   card("route-list", `rt-${id}`,
-    `<span><i class="bi bi-diagram-3 me-1"></i>라우트 #${id}</span>`,
+    `<span><i class="bi bi-diagram-3 me-1"></i>라우트<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-3"><label class="form-label">목적지 네트워크</label><input class="form-control form-control-sm" id="rt-dst-${id}" value="0.0.0.0"></div>
       <div class="col-3"><label class="form-label">서브넷 마스크</label><input class="form-control form-control-sm" id="rt-mask-${id}" value="0.0.0.0"></div>
@@ -164,7 +164,7 @@ function collectRoutes() {
 function addAv() {
   const id = ++C.av;
   card("av-list", `av-${id}`,
-    `<span><i class="bi bi-virus me-1"></i>AV 프로파일 #${id}</span>`,
+    `<span><i class="bi bi-virus me-1"></i>AV 프로파일<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-6"><label class="form-label">프로파일 이름</label><input class="form-control form-control-sm" id="av-name-${id}" placeholder="custom-av"></div>
       <div class="col-6"><label class="form-label">설명</label><input class="form-control form-control-sm" id="av-cmt-${id}"></div>
@@ -185,7 +185,7 @@ function collectAv() {
 function addIps() {
   const id = ++C.ips;
   card("ips-list", `ips-${id}`,
-    `<span><i class="bi bi-bug me-1"></i>IPS 센서 #${id}</span>`,
+    `<span><i class="bi bi-bug me-1"></i>IPS 센서<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-6"><label class="form-label">센서 이름</label><input class="form-control form-control-sm" id="is-name-${id}" placeholder="custom-ips"></div>
       <div class="col-6"><label class="form-label">설명</label><input class="form-control form-control-sm" id="is-cmt-${id}"></div>
@@ -213,7 +213,7 @@ function addWf() {
   const cats = [{k:"adult",l:"성인"},{k:"gambling",l:"도박"},{k:"hacking",l:"해킹"},{k:"malware",l:"악성코드"},
                 {k:"phishing",l:"피싱"},{k:"p2p",l:"P2P"},{k:"social_media",l:"소셜미디어"},{k:"streaming",l:"스트리밍"}];
   card("wf-list", `wf-${id}`,
-    `<span><i class="bi bi-globe me-1"></i>웹 필터 #${id}</span>`,
+    `<span><i class="bi bi-globe me-1"></i>웹 필터<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-5"><label class="form-label">프로파일 이름</label><input class="form-control form-control-sm" id="wf-name-${id}" placeholder="custom-web"></div>
       <div class="col-3"><label class="form-label">세이프서치</label>
@@ -238,7 +238,7 @@ function collectWf() {
 function addSvc() {
   const id = ++C.svc;
   card("svc-list", `svc-${id}`,
-    `<span><i class="bi bi-gear me-1"></i>서비스 #${id}</span>`,
+    `<span><i class="bi bi-gear me-1"></i>서비스<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-4"><label class="form-label">서비스 이름</label><input class="form-control form-control-sm" id="sv-name-${id}" placeholder="CUSTOM-HTTP"></div>
       <div class="col-4"><label class="form-label">프로토콜</label>
@@ -263,7 +263,7 @@ function collectSvc() {
 function addSvcGrp() {
   const id = ++C.svcgrp;
   card("svcgrp-list", `svcgrp-${id}`,
-    `<span><i class="bi bi-collection me-1"></i>서비스 그룹 #${id}</span>`,
+    `<span><i class="bi bi-collection me-1"></i>서비스 그룹<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-5"><label class="form-label">그룹 이름</label><input class="form-control form-control-sm" id="sg-name-${id}" placeholder="WEB-SERVICES"></div>
       <div class="col-7"><label class="form-label">멤버 (쉼표 구분)</label><input class="form-control form-control-sm" id="sg-mem-${id}" placeholder="HTTP, HTTPS, CUSTOM-HTTP"></div>
@@ -295,7 +295,7 @@ function collectHa() {
 function addAdmin() {
   const id = ++C.admin;
   card("admin-list", `adm-${id}`,
-    `<span><i class="bi bi-person-lock me-1"></i>관리자 #${id}</span>`,
+    `<span><i class="bi bi-person-lock me-1"></i>관리자<span class="badge bg-secondary ms-1">#${id}</span></span>`,
     `<div class="row g-2">
       <div class="col-4"><label class="form-label">계정 이름</label><input class="form-control form-control-sm" id="ad-name-${id}" placeholder="admin2"></div>
       <div class="col-4"><label class="form-label">패스워드</label><input class="form-control form-control-sm" type="password" id="ad-pw-${id}"></div>
@@ -332,9 +332,27 @@ async function generate() {
   out.textContent = "생성 중...";
   try {
     const r = await fetch("/api/generate", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+    if (r.status === 400) {
+      const d = await r.json();
+      const errors = d.errors || (d.error ? [d.error] : ["알 수 없는 오류"]);
+      out.textContent = "입력 오류가 있습니다. 토스트 메시지를 확인하세요.";
+      errors.forEach(err => {
+        if (typeof showToast === "function") showToast(err, "danger");
+      });
+      return;
+    }
     const d = await r.json();
-    out.textContent = d.error ? "오류: " + d.error : d.config;
-  } catch(e) { out.textContent = "오류: " + e.message; }
+    if (d.error) {
+      out.textContent = "오류: " + d.error;
+      if (typeof showToast === "function") showToast("오류: " + d.error, "danger");
+    } else {
+      out.textContent = d.config;
+      if (typeof showToast === "function") showToast("컨피그 생성 완료", "success");
+    }
+  } catch(e) {
+    out.textContent = "오류: " + e.message;
+    if (typeof showToast === "function") showToast("오류: " + e.message, "danger");
+  }
 }
 
 function copyOut() {

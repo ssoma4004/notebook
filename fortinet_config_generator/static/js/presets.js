@@ -10,8 +10,18 @@ async function loadPresetList() {
     const r = await fetch("/api/presets");
     const d = await r.json();
     const sel = document.getElementById("preset-list");
-    sel.innerHTML = '<option value="">-- 선택 --</option>' +
-      (d.presets || []).map(n => `<option value="${n}">${n}</option>`).join("");
+    // innerHTML 대신 createElement 사용 — HTML injection 방지
+    sel.innerHTML = "";
+    const defaultOpt = document.createElement("option");
+    defaultOpt.value = "";
+    defaultOpt.textContent = "-- 선택 --";
+    sel.appendChild(defaultOpt);
+    (d.presets || []).forEach(n => {
+      const opt = document.createElement("option");
+      opt.value = n;
+      opt.textContent = n;
+      sel.appendChild(opt);
+    });
   } catch (e) {
     console.error("프리셋 목록 로드 오류:", e);
   }
@@ -317,18 +327,46 @@ function _setVal(id, val) {
   if (el && val !== undefined && val !== null) el.value = val;
 }
 
-function showToast(msg) {
+/**
+ * Bootstrap Toast 알림을 표시한다.
+ * @param {string} msg   — 표시할 메시지 (textContent 사용으로 XSS 방지)
+ * @param {string} type  — "success"(초록), "warning"(노랑), "danger"(빨강), "info"(파랑)
+ *                         "error" 는 "danger" 로 매핑
+ */
+function showToast(msg, type = "success") {
   const container = document.getElementById("toast-container");
-  if (!container) { console.log(msg); return; }
-  const id = `toast-${Date.now()}`;
-  container.insertAdjacentHTML("beforeend", `
-    <div id="${id}" class="toast align-items-center text-bg-success border-0 show" role="alert">
-      <div class="d-flex">
-        <div class="toast-body">${msg}</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-      </div>
-    </div>`);
-  setTimeout(() => document.getElementById(id)?.remove(), 3000);
+  if (!container) { console.log("[toast]", msg); return; }
+
+  // "error" → "danger" 매핑
+  const bgType = type === "error" ? "danger" : type;
+
+  const toastEl = document.createElement("div");
+  toastEl.className = `toast align-items-center text-bg-${bgType} border-0 mb-2`;
+  toastEl.setAttribute("role", "alert");
+  toastEl.setAttribute("aria-live", "assertive");
+  toastEl.setAttribute("aria-atomic", "true");
+
+  const flex = document.createElement("div");
+  flex.className = "d-flex";
+
+  const body = document.createElement("div");
+  body.className = "toast-body";
+  body.textContent = msg;  // innerHTML 미사용 — XSS 방지
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn-close btn-close-white me-2 m-auto";
+  btn.setAttribute("data-bs-dismiss", "toast");
+  btn.setAttribute("aria-label", "닫기");
+
+  flex.appendChild(body);
+  flex.appendChild(btn);
+  toastEl.appendChild(flex);
+  container.appendChild(toastEl);
+
+  const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+  toast.show();
+  toastEl.addEventListener("hidden.bs.toast", () => toastEl.remove());
 }
 
 // 페이지 로드 시 프리셋 목록 초기화

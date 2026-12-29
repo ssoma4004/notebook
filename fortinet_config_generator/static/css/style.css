@@ -26,3 +26,4 @@ body { background: #1a1a2e; color: #e0e0e0; font-family: 'Segoe UI', sans-serif;
 .diff-hunk { background: #1a2a3a; color: #7fbfff; }
 .diff-ctx { color: #c0c0c0; }
 .diff-panel { font-family: monospace; font-size: 0.8rem; overflow-x: auto; max-height: 400px; overflow-y: auto; }
+#toast-container .toast { min-width: 240px; max-width: 360px; }
