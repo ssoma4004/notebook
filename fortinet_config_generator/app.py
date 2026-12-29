@@ -79,6 +79,8 @@ def api_get_preset(name):
     try:
         data = load_preset(name)
         return jsonify(data)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except FileNotFoundError:
         return jsonify({"error": f"프리셋 '{name}' 을(를) 찾을 수 없습니다."}), 404
 
@@ -91,6 +93,8 @@ def api_save_preset(name):
     try:
         save_preset(name, payload, overwrite=False)
         return jsonify({"saved": name}), 201
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except FileExistsError:
         return jsonify({"exists": True, "name": name}), 409
 
@@ -100,7 +104,10 @@ def api_overwrite_preset(name):
     payload = request.get_json()
     if payload is None:
         return jsonify({"error": "No data provided"}), 400
-    save_preset(name, payload, overwrite=True)
+    try:
+        save_preset(name, payload, overwrite=True)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     return jsonify({"saved": name}), 200
 
 
@@ -109,6 +116,8 @@ def api_delete_preset(name):
     try:
         delete_preset(name)
         return jsonify({"deleted": name}), 200
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except FileNotFoundError:
         return jsonify({"error": f"프리셋 '{name}' 을(를) 찾을 수 없습니다."}), 404
 
@@ -133,6 +142,8 @@ def api_diff():
 @app.route("/api/download", methods=["POST"])
 def download():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "No data provided"}), 400
     return Response(
         data.get("config", ""),
         mimetype="text/plain",

@@ -172,7 +172,8 @@ def test_preset_save_duplicate_returns_409(client):
     assert json.loads(r.data)["exists"] is True
 
     # 정리
-    client.delete(f"/api/presets/{preset_name}")
+    r_cleanup = client.delete(f"/api/presets/{preset_name}")
+    assert r_cleanup.status_code in (200, 404)
 
 
 def test_preset_load_missing_returns_404(client):
