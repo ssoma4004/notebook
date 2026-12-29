@@ -325,6 +325,7 @@ async function generate() {
     ips_sensors: collectIps(), webfilter_profiles: collectWf(),
     services: collectSvc(), service_groups: collectSvcGrp(),
     ha: collectHa(), admins: collectAdmins(),
+    version: document.getElementById("forti-version").value,
   };
   const out = $("output");
   out.textContent = "생성 중...";

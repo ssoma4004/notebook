@@ -11,6 +11,7 @@ from generators.objects import (
     generate_service_config, generate_service_group_config,
     generate_ha_config, generate_admin_config,
 )
+from renderers import render_config
 
 app = Flask(__name__)
 
@@ -28,11 +29,12 @@ def generate():
     errors = validate_payload(data)
     if errors:
         return jsonify({"errors": errors}), 400
+    version = data.get("version", "7.2")
     section_map = [
         ("interfaces", generate_interface_config, "인터페이스 설정"),
         ("addresses", generate_address_config, "방화벽 주소 객체"),
         ("policies", generate_firewall_config, "방화벽 정책"),
-        ("ipsec_tunnels", generate_ipsec_config, "IPsec VPN"),
+        ("ipsec_tunnels", None, "IPsec VPN"),
         ("static_routes", generate_static_routes, "정적 라우팅"),
         ("av_profiles", generate_av_profile, "안티바이러스 프로파일"),
         ("ips_sensors", generate_ips_sensor, "IPS 센서"),
@@ -44,7 +46,12 @@ def generate():
     parts = []
     for key, fn, title in section_map:
         if data.get(key):
-            cfg = fn(data[key])
+            if fn is None:
+                # 버전별 렌더러를 사용하는 섹션
+                section_key = "ipsec" if key == "ipsec_tunnels" else key
+                cfg = render_config(section_key, data[key], version)
+            else:
+                cfg = fn(data[key])
             if cfg:
                 parts.append(f"! ========== {title} ==========\n{cfg}\n")
     if data.get("ha") and data["ha"].get("mode"):
