@@ -31,7 +31,7 @@ def generate():
         return jsonify({"errors": errors}), 400
     version = data.get("version", "7.2")
     section_map = [
-        ("interfaces", generate_interface_config, "인터페이스 설정"),
+        ("interfaces", None, "인터페이스 설정"),
         ("addresses", generate_address_config, "방화벽 주소 객체"),
         ("policies", generate_firewall_config, "방화벽 정책"),
         ("ipsec_tunnels", None, "IPsec VPN"),
@@ -48,7 +48,8 @@ def generate():
         if data.get(key):
             if fn is None:
                 # 버전별 렌더러를 사용하는 섹션
-                section_key = "ipsec" if key == "ipsec_tunnels" else key
+                key_map = {"ipsec_tunnels": "ipsec", "interfaces": "interface"}
+                section_key = key_map.get(key, key)
                 cfg = render_config(section_key, data[key], version)
             else:
                 cfg = fn(data[key])
