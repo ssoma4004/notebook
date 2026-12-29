@@ -12,6 +12,7 @@ from generators.objects import (
     generate_ha_config, generate_admin_config,
 )
 from renderers import render_config
+from preset_store import save_preset, load_preset, list_presets, delete_preset
 
 app = Flask(__name__)
 
@@ -66,6 +67,50 @@ def generate():
     if not parts:
         return jsonify({"error": "생성할 설정 항목이 없습니다."}), 400
     return jsonify({"config": "\n".join(parts)})
+
+
+@app.route("/api/presets", methods=["GET"])
+def api_list_presets():
+    return jsonify({"presets": list_presets()})
+
+
+@app.route("/api/presets/<name>", methods=["GET"])
+def api_get_preset(name):
+    try:
+        data = load_preset(name)
+        return jsonify(data)
+    except FileNotFoundError:
+        return jsonify({"error": f"프리셋 '{name}' 을(를) 찾을 수 없습니다."}), 404
+
+
+@app.route("/api/presets/<name>", methods=["POST"])
+def api_save_preset(name):
+    payload = request.get_json()
+    if payload is None:
+        return jsonify({"error": "No data provided"}), 400
+    try:
+        save_preset(name, payload, overwrite=False)
+        return jsonify({"saved": name}), 201
+    except FileExistsError:
+        return jsonify({"exists": True, "name": name}), 409
+
+
+@app.route("/api/presets/<name>/overwrite", methods=["POST"])
+def api_overwrite_preset(name):
+    payload = request.get_json()
+    if payload is None:
+        return jsonify({"error": "No data provided"}), 400
+    save_preset(name, payload, overwrite=True)
+    return jsonify({"saved": name}), 200
+
+
+@app.route("/api/presets/<name>", methods=["DELETE"])
+def api_delete_preset(name):
+    try:
+        delete_preset(name)
+        return jsonify({"deleted": name}), 200
+    except FileNotFoundError:
+        return jsonify({"error": f"프리셋 '{name}' 을(를) 찾을 수 없습니다."}), 404
 
 
 @app.route("/api/download", methods=["POST"])
