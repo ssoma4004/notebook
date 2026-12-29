@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, jsonify, Response
+from validators import validate_payload
 from generators.interface import generate_interface_config
 from generators.firewall import generate_firewall_config, generate_address_config
 from generators.vpn import generate_ipsec_config, generate_sslvpn_config
@@ -24,6 +25,9 @@ def generate():
     data = request.get_json()
     if not data:
         return jsonify({"error": "No data provided"}), 400
+    errors = validate_payload(data)
+    if errors:
+        return jsonify({"errors": errors}), 400
     section_map = [
         ("interfaces", generate_interface_config, "인터페이스 설정"),
         ("addresses", generate_address_config, "방화벽 주소 객체"),
