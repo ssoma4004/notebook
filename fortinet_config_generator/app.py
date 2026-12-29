@@ -1,7 +1,6 @@
 import difflib
 from flask import Flask, render_template, request, jsonify, Response
 from validators import validate_payload
-from generators.interface import generate_interface_config
 from generators.firewall import generate_firewall_config, generate_address_config
 from generators.vpn import generate_ipsec_config, generate_sslvpn_config
 from generators.routing import (
