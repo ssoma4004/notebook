@@ -1,4 +1,4 @@
-let C = {iface:0, pol:0, ipsec:0, rt:0, av:0, ips:0, wf:0, svc:0, svcgrp:0, admin:0, addr:0, addrgrp:0, dhcp:0, sdwan:0};
+let C = {iface:0, pol:0, ipsec:0, rt:0, av:0, ips:0, wf:0, svc:0, svcgrp:0, admin:0, addr:0, addrgrp:0, dhcp:0, sdwan:0, vip:0, ippool:0, bgpn:0, bgpnet:0, ospfa:0, ospfnet:0, ac:0, shaper:0, shaperp:0};
 const $= id => document.getElementById(id);
 const vals = id => $( id)?.value || "";
 
@@ -328,6 +328,9 @@ async function generate() {
     address_objects: collectAddrObj(), address_groups: collectAddrGrp(),
     dhcp_servers: collectDhcp(), system: collectSystem(), sdwan: collectSdwan(),
     ha: collectHa(), admins: collectAdmins(),
+    vips: collectVips(), ippools: collectIppools(),
+    bgp: collectBgp(), ospf: collectOspf(),
+    appctrl_profiles_list: collectAppCtrl(), traffic_shaping: collectShaping(),
     version: document.getElementById("forti-version").value,
   };
   const out = $("output");
@@ -492,4 +495,171 @@ async function dlOut() {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await r.blob());
   a.download = "fortinet_config.conf"; a.click();
+}
+
+// === VIP ===
+function addVip() {
+  const n = ++C.vip;
+  card("vip-list", `vip-${n}`, `VIP #${n}`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">이름</label><input class="form-control form-control-sm" id="vp-name-${n}" placeholder="WEB-VIP"></div>
+      <div class="col-4"><label class="form-label">External IP</label><input class="form-control form-control-sm" id="vp-extip-${n}" placeholder="1.2.3.4"></div>
+      <div class="col-4"><label class="form-label">Mapped IP</label><input class="form-control form-control-sm" id="vp-mapip-${n}" placeholder="192.168.1.100"></div>
+      <div class="col-3"><label class="form-label">External Intf</label><input class="form-control form-control-sm" id="vp-extintf-${n}" value="wan1"></div>
+      <div class="col-3"><label class="form-label">타입</label>
+        <select class="form-select form-select-sm" id="vp-type-${n}">
+          <option value="static-nat">Static NAT</option>
+          <option value="port-forward">Port Forward</option>
+        </select></div>
+      <div class="col-2"><label class="form-label">프로토콜</label><input class="form-control form-control-sm" id="vp-proto-${n}" value="tcp"></div>
+      <div class="col-2"><label class="form-label">External Port</label><input class="form-control form-control-sm" id="vp-extport-${n}" placeholder="80"></div>
+      <div class="col-2"><label class="form-label">Mapped Port</label><input class="form-control form-control-sm" id="vp-mapport-${n}" placeholder="80"></div>
+    </div>`);
+}
+function collectVips() {
+  return Array.from({length: C.vip}, (_,i) => i+1).filter(n => document.getElementById(`vp-name-${n}`))
+    .map(n => ({name:vals(`vp-name-${n}`), extip:vals(`vp-extip-${n}`), mappedip:vals(`vp-mapip-${n}`),
+      extintf:vals(`vp-extintf-${n}`), type:vals(`vp-type-${n}`), protocol:vals(`vp-proto-${n}`),
+      extport:vals(`vp-extport-${n}`), mappedport:vals(`vp-mapport-${n}`)})).filter(v=>v.name);
+}
+
+// === IP Pool ===
+function addIppool() {
+  const n = ++C.ippool;
+  card("ippool-list", `ippool-${n}`, `IP Pool #${n}`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">이름</label><input class="form-control form-control-sm" id="ip-name-${n}" placeholder="POOL-OUT"></div>
+      <div class="col-3"><label class="form-label">Start IP</label><input class="form-control form-control-sm" id="ip-start-${n}" placeholder="1.2.3.10"></div>
+      <div class="col-3"><label class="form-label">End IP</label><input class="form-control form-control-sm" id="ip-end-${n}" placeholder="1.2.3.20"></div>
+      <div class="col-2"><label class="form-label">타입</label>
+        <select class="form-select form-select-sm" id="ip-type-${n}">
+          <option value="overload">Overload (PAT)</option>
+          <option value="one-to-one">1:1 NAT</option>
+        </select></div>
+    </div>`);
+}
+function collectIppools() {
+  return Array.from({length: C.ippool}, (_,i) => i+1).filter(n => document.getElementById(`ip-name-${n}`))
+    .map(n => ({name:vals(`ip-name-${n}`), startip:vals(`ip-start-${n}`), endip:vals(`ip-end-${n}`), type:vals(`ip-type-${n}`)}))
+    .filter(p=>p.name);
+}
+
+// === BGP ===
+function addBgpNeighbor() {
+  const n = ++C.bgpn;
+  card("bgp-neighbor-list", `bgpn-${n}`, `Neighbor #${n}`,
+    `<div class="row g-2">
+      <div class="col-3"><label class="form-label">IP</label><input class="form-control form-control-sm" id="bgpn-ip-${n}" placeholder="10.0.0.2"></div>
+      <div class="col-3"><label class="form-label">Remote AS</label><input class="form-control form-control-sm" id="bgpn-ras-${n}" placeholder="65002"></div>
+      <div class="col-3"><label class="form-label">설명</label><input class="form-control form-control-sm" id="bgpn-desc-${n}" placeholder="ISP-1"></div>
+    </div>`);
+}
+function addBgpNetwork() {
+  const n = ++C.bgpnet;
+  card("bgp-network-list", `bgpnet-${n}`, `Network #${n}`,
+    `<div class="row g-2">
+      <div class="col-5"><label class="form-label">Prefix (예: 10.0.0.0 255.0.0.0)</label><input class="form-control form-control-sm" id="bgpnet-pfx-${n}" placeholder="10.0.0.0 255.0.0.0"></div>
+    </div>`);
+}
+function collectBgp() {
+  const asn = vals("bgp-as"); if (!asn) return null;
+  return {
+    as_number: asn, router_id: vals("bgp-rid"),
+    ibgp_multipath: document.getElementById("bgp-ibgp")?.checked,
+    neighbors: Array.from({length: C.bgpn}, (_,i) => i+1).filter(n => document.getElementById(`bgpn-ip-${n}`))
+      .map(n => ({ip:vals(`bgpn-ip-${n}`), remote_as:vals(`bgpn-ras-${n}`), description:vals(`bgpn-desc-${n}`)})).filter(n=>n.ip),
+    networks: Array.from({length: C.bgpnet}, (_,i) => i+1).filter(n => document.getElementById(`bgpnet-pfx-${n}`))
+      .map(n => ({prefix:vals(`bgpnet-pfx-${n}`)})).filter(n=>n.prefix),
+  };
+}
+
+// === OSPF ===
+function addOspfArea() {
+  const n = ++C.ospfa;
+  card("ospf-area-list", `ospfa-${n}`, `Area #${n}`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">Area ID</label><input class="form-control form-control-sm" id="ospfa-id-${n}" placeholder="0.0.0.0"></div>
+      <div class="col-4"><label class="form-label">타입</label>
+        <select class="form-select form-select-sm" id="ospfa-type-${n}">
+          <option value="regular">regular</option>
+          <option value="stub">stub</option>
+          <option value="nssa">nssa</option>
+        </select></div>
+    </div>`);
+}
+function addOspfNetwork() {
+  const n = ++C.ospfnet;
+  card("ospf-network-list", `ospfnet-${n}`, `Network #${n}`,
+    `<div class="row g-2">
+      <div class="col-5"><label class="form-label">Prefix</label><input class="form-control form-control-sm" id="ospfnet-pfx-${n}" placeholder="10.0.0.0 255.0.0.0"></div>
+      <div class="col-4"><label class="form-label">Area</label><input class="form-control form-control-sm" id="ospfnet-area-${n}" value="0.0.0.0"></div>
+    </div>`);
+}
+function collectOspf() {
+  const rid = vals("ospf-rid"); if (!rid) return null;
+  return {
+    router_id: rid,
+    areas: Array.from({length: C.ospfa}, (_,i) => i+1).filter(n => document.getElementById(`ospfa-id-${n}`))
+      .map(n => ({id:vals(`ospfa-id-${n}`), type:vals(`ospfa-type-${n}`)})).filter(a=>a.id),
+    networks: Array.from({length: C.ospfnet}, (_,i) => i+1).filter(n => document.getElementById(`ospfnet-pfx-${n}`))
+      .map(n => ({prefix:vals(`ospfnet-pfx-${n}`), area:vals(`ospfnet-area-${n}`)})).filter(n=>n.prefix),
+  };
+}
+
+// === 애플리케이션 컨트롤 ===
+function addAppCtrl() {
+  const n = ++C.ac;
+  card("appctrl-list", `ac-${n}`, `프로파일 #${n}`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">이름</label><input class="form-control form-control-sm" id="ac-name-${n}" placeholder="APP-CTRL"></div>
+      <div class="col-4"><label class="form-label">미알려 앱 처리</label>
+        <select class="form-select form-select-sm" id="ac-unk-${n}">
+          <option value="pass">pass</option>
+          <option value="block">block</option>
+        </select></div>
+      <div class="col-12"><label class="form-label">차단 카테고리 번호 (쉼표 구분)</label><input class="form-control form-control-sm" id="ac-block-${n}" placeholder="2, 7, 25"></div>
+    </div>`);
+}
+function collectAppCtrl() {
+  return Array.from({length: C.ac}, (_,i) => i+1).filter(n => document.getElementById(`ac-name-${n}`))
+    .map(n => ({
+      name: vals(`ac-name-${n}`), unknown_action: vals(`ac-unk-${n}`),
+      entries: (vals(`ac-block-${n}`).split(",").map(s=>s.trim()).filter(Boolean)
+        .map(cat => ({category: cat, action: "block", log: "enable"}))),
+    })).filter(p=>p.name);
+}
+
+// === 트래픽 쉐이핑 ===
+function addShaper() {
+  const n = ++C.shaper;
+  card("shaper-list", `shaper-${n}`, `Shaper #${n}`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">이름</label><input class="form-control form-control-sm" id="sh-name-${n}" placeholder="HIGH-PRIORITY"></div>
+      <div class="col-3"><label class="form-label">보장 대역폭(Kbps)</label><input class="form-control form-control-sm" id="sh-guar-${n}" value="1024"></div>
+      <div class="col-3"><label class="form-label">최대 대역폭(Kbps)</label><input class="form-control form-control-sm" id="sh-max-${n}" value="10240"></div>
+      <div class="col-2"><label class="form-label">우선순위</label>
+        <select class="form-select form-select-sm" id="sh-pri-${n}">
+          <option value="high">high</option>
+          <option value="medium">medium</option>
+          <option value="low">low</option>
+        </select></div>
+    </div>`);
+}
+function addShapingPolicy() {
+  const n = ++C.shaperp;
+  card("shaping-policy-list", `shaperp-${n}`, `Shaping Policy #${n}`,
+    `<div class="row g-2">
+      <div class="col-3"><label class="form-label">Source Intf</label><input class="form-control form-control-sm" id="sp-src-${n}" placeholder="port1"></div>
+      <div class="col-3"><label class="form-label">Dest Intf</label><input class="form-control form-control-sm" id="sp-dst-${n}" value="any"></div>
+      <div class="col-3"><label class="form-label">서비스</label><input class="form-control form-control-sm" id="sp-svc-${n}" value="ALL"></div>
+      <div class="col-3"><label class="form-label">Traffic Shaper</label><input class="form-control form-control-sm" id="sp-shaper-${n}" placeholder="HIGH-PRIORITY"></div>
+    </div>`);
+}
+function collectShaping() {
+  const shapers = Array.from({length: C.shaper}, (_,i) => i+1).filter(n => document.getElementById(`sh-name-${n}`))
+    .map(n => ({name:vals(`sh-name-${n}`), guaranteed:vals(`sh-guar-${n}`), maximum:vals(`sh-max-${n}`), priority:vals(`sh-pri-${n}`)})).filter(s=>s.name);
+  const policies = Array.from({length: C.shaperp}, (_,i) => i+1).filter(n => document.getElementById(`sp-src-${n}`))
+    .map(n => ({srcintf:vals(`sp-src-${n}`), dstintf:vals(`sp-dst-${n}`), service:vals(`sp-svc-${n}`), traffic_shaper:vals(`sp-shaper-${n}`)})).filter(p=>p.srcintf);
+  if (!shapers.length && !policies.length) return null;
+  return {shapers, policies};
 }

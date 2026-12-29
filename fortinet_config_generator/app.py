@@ -15,6 +15,11 @@ from generators.network import (
     generate_address_object_config, generate_address_group_config,
     generate_dhcp_config, generate_system_config, generate_sdwan_config,
 )
+from generators.advanced import (
+    generate_vip_config, generate_ippool_config,
+    generate_bgp_config, generate_ospf_config,
+    generate_appctrl_config, generate_traffic_shaping_config,
+)
 from renderers import render_config
 from preset_store import save_preset, load_preset, list_presets, delete_preset
 
@@ -46,10 +51,17 @@ def generate():
         ("webfilter_profiles", generate_webfilter_profile, "웹 필터 프로파일"),
         ("address_objects", generate_address_object_config, "방화벽 주소 객체"),
         ("address_groups", generate_address_group_config, "방화벽 주소 그룹"),
+        ("vips", generate_vip_config, "Virtual IP"),
+        ("ippools", generate_ippool_config, "IP Pool"),
         ("dhcp_servers", generate_dhcp_config, "DHCP 서버"),
+        ("appctrl_profiles", generate_appctrl_config, "애플리케이션 컨트롤"),
         ("services", generate_service_config, "서비스 객체"),
         ("service_groups", generate_service_group_config, "서비스 그룹"),
         ("admins", generate_admin_config, "관리자 계정"),
+        ("bgp", generate_bgp_config, "BGP 라우팅"),
+        ("ospf", generate_ospf_config, "OSPF 라우팅"),
+        ("appctrl_profiles_list", generate_appctrl_config, "애플리케이션 컨트롤"),
+        ("traffic_shaping", generate_traffic_shaping_config, "트래픽 쉐이핑"),
     ]
     parts = []
     for key, fn, title in section_map:

@@ -203,6 +203,8 @@
             <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#net-addr">주소 객체</a></li>
             <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#net-addrgrp">주소 그룹</a></li>
             <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#net-dhcp">DHCP 서버</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#net-vip">VIP</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#net-ippool">IP Pool</a></li>
           </ul>
           <div class="tab-content">
             <div class="tab-pane fade show active" id="net-addr">
@@ -226,14 +228,34 @@
               </div>
               <div id="dhcp-list"></div>
             </div>
+            <!-- VIP -->
+            <div class="tab-pane fade" id="net-vip">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">Virtual IP (포트 포워딩/DNAT)</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addVip()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="vip-list"></div>
+            </div>
+            <!-- IP Pool -->
+            <div class="tab-pane fade" id="net-ippool">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">NAT IP Pool</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addIppool()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="ippool-list"></div>
+            </div>
           </div>
         </div>
 
         <!-- 시스템/SD-WAN 탭 -->
         <div class="tab-pane fade" id="tab-sys">
-          <ul class="nav nav-pills mb-2">
+          <ul class="nav nav-pills mb-2 flex-wrap">
             <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#sys-basic">시스템 기본</a></li>
             <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sys-sdwan">SD-WAN</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sys-bgp">BGP</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sys-ospf">OSPF</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sys-appctrl">앱 컨트롤</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sys-shaping">트래픽 쉐이핑</a></li>
           </ul>
           <div class="tab-content">
             <!-- 시스템 기본 설정 -->
@@ -269,6 +291,64 @@
                 <div class="col-3"><label class="form-label">장애 임계(회)</label><input class="form-control form-control-sm" id="sw-sla-fail" value="5"></div>
                 <div class="col-3"><label class="form-label">복구 임계(회)</label><input class="form-control form-control-sm" id="sw-sla-recover" value="5"></div>
               </div>
+            </div>
+            <!-- BGP -->
+            <div class="tab-pane fade" id="sys-bgp">
+              <div class="row g-2 mt-1">
+                <div class="col-3"><label class="form-label">AS 번호</label><input class="form-control form-control-sm" id="bgp-as" placeholder="65001"></div>
+                <div class="col-3"><label class="form-label">Router ID</label><input class="form-control form-control-sm" id="bgp-rid" placeholder="10.0.0.1"></div>
+                <div class="col-3 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="bgp-ibgp"><label class="form-check-label" for="bgp-ibgp">iBGP Multipath</label></div></div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mt-2 mb-1">
+                <small class="text-muted">Neighbor</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addBgpNeighbor()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="bgp-neighbor-list"></div>
+              <div class="d-flex justify-content-between align-items-center mt-2 mb-1">
+                <small class="text-muted">Network (광고 prefix)</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addBgpNetwork()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="bgp-network-list"></div>
+            </div>
+            <!-- OSPF -->
+            <div class="tab-pane fade" id="sys-ospf">
+              <div class="row g-2 mt-1">
+                <div class="col-4"><label class="form-label">Router ID</label><input class="form-control form-control-sm" id="ospf-rid" placeholder="10.0.0.1"></div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mt-2 mb-1">
+                <small class="text-muted">Area</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addOspfArea()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="ospf-area-list"></div>
+              <div class="d-flex justify-content-between align-items-center mt-2 mb-1">
+                <small class="text-muted">Network</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addOspfNetwork()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="ospf-network-list"></div>
+            </div>
+            <!-- 애플리케이션 컨트롤 -->
+            <div class="tab-pane fade" id="sys-appctrl">
+              <div class="d-flex justify-content-between align-items-center mt-1 mb-2">
+                <small class="text-muted">애플리케이션 컨트롤 프로파일</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addAppCtrl()"><i class="bi bi-plus-lg"></i> 프로파일 추가</button>
+              </div>
+              <div id="appctrl-list"></div>
+            </div>
+            <!-- 트래픽 쉐이핑 -->
+            <div class="tab-pane fade" id="sys-shaping">
+              <small class="text-muted d-block mt-1 mb-2">Traffic Shaper (대역폭 제어기)</small>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span></span>
+                <button class="btn btn-sm btn-outline-primary" onclick="addShaper()"><i class="bi bi-plus-lg"></i> Shaper 추가</button>
+              </div>
+              <div id="shaper-list"></div>
+              <hr class="my-2">
+              <small class="text-muted d-block mb-2">Shaping Policy</small>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span></span>
+                <button class="btn btn-sm btn-outline-primary" onclick="addShapingPolicy()"><i class="bi bi-plus-lg"></i> Policy 추가</button>
+              </div>
+              <div id="shaping-policy-list"></div>
             </div>
           </div>
         </div>
