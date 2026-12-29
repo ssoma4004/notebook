@@ -11,6 +11,10 @@ from generators.objects import (
     generate_service_config, generate_service_group_config,
     generate_ha_config, generate_admin_config,
 )
+from generators.network import (
+    generate_address_object_config, generate_address_group_config,
+    generate_dhcp_config, generate_system_config, generate_sdwan_config,
+)
 from renderers import render_config
 from preset_store import save_preset, load_preset, list_presets, delete_preset
 
@@ -40,6 +44,9 @@ def generate():
         ("av_profiles", generate_av_profile, "안티바이러스 프로파일"),
         ("ips_sensors", generate_ips_sensor, "IPS 센서"),
         ("webfilter_profiles", generate_webfilter_profile, "웹 필터 프로파일"),
+        ("address_objects", generate_address_object_config, "방화벽 주소 객체"),
+        ("address_groups", generate_address_group_config, "방화벽 주소 그룹"),
+        ("dhcp_servers", generate_dhcp_config, "DHCP 서버"),
         ("services", generate_service_config, "서비스 객체"),
         ("service_groups", generate_service_group_config, "서비스 그룹"),
         ("admins", generate_admin_config, "관리자 계정"),
@@ -60,6 +67,14 @@ def generate():
         cfg = generate_ha_config(data["ha"])
         if cfg:
             parts.append(f"! ========== HA 설정 ==========\n{cfg}\n")
+    if data.get("system"):
+        cfg = generate_system_config(data["system"])
+        if cfg:
+            parts.append(f"! ========== 시스템 기본 설정 ==========\n{cfg}\n")
+    if data.get("sdwan") and data["sdwan"].get("members"):
+        cfg = generate_sdwan_config(data["sdwan"])
+        if cfg:
+            parts.append(f"! ========== SD-WAN ==========\n{cfg}\n")
     if data.get("sslvpn") and data["sslvpn"].get("source_interface"):
         cfg = generate_sslvpn_config(data["sslvpn"])
         if cfg:

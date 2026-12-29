@@ -35,6 +35,8 @@
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-vpn"><i class="bi bi-lock me-1"></i>VPN</a></li>
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-sec"><i class="bi bi-diagram-3 me-1"></i>라우팅/보안</a></li>
         <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-obj"><i class="bi bi-collection me-1"></i>객체/시스템</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-net"><i class="bi bi-hdd-stack me-1"></i>주소/DHCP</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-sys"><i class="bi bi-gear me-1"></i>시스템/SD-WAN</a></li>
       </ul>
 
       <div class="tab-content" style="max-height:calc(100vh - 220px); overflow-y:auto;">
@@ -192,6 +194,82 @@
               <div id="admin-list"></div>
             </div>
 
+          </div>
+        </div>
+
+        <!-- 주소/DHCP 탭 -->
+        <div class="tab-pane fade" id="tab-net">
+          <ul class="nav nav-pills mb-2">
+            <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#net-addr">주소 객체</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#net-addrgrp">주소 그룹</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#net-dhcp">DHCP 서버</a></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="net-addr">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">방화벽 주소 객체 (ipmask/range/fqdn)</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addAddrObj()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="addr-list"></div>
+            </div>
+            <div class="tab-pane fade" id="net-addrgrp">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">방화벽 주소 그룹</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addAddrGrp()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="addrgrp-list"></div>
+            </div>
+            <div class="tab-pane fade" id="net-dhcp">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <small class="text-muted">DHCP 서버</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addDhcp()"><i class="bi bi-plus-lg"></i> 추가</button>
+              </div>
+              <div id="dhcp-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 시스템/SD-WAN 탭 -->
+        <div class="tab-pane fade" id="tab-sys">
+          <ul class="nav nav-pills mb-2">
+            <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#sys-basic">시스템 기본</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#sys-sdwan">SD-WAN</a></li>
+          </ul>
+          <div class="tab-content">
+            <!-- 시스템 기본 설정 -->
+            <div class="tab-pane fade show active" id="sys-basic">
+              <div class="row g-2 mt-1">
+                <div class="col-5"><label class="form-label">호스트명</label><input class="form-control form-control-sm" id="sys-hostname" placeholder="FortiGate-1"></div>
+                <div class="col-4"><label class="form-label">타임존 (번호)</label><input class="form-control form-control-sm" id="sys-tz" placeholder="28 (Asia/Seoul)"></div>
+                <div class="col-3"><label class="form-label">Admin 타임아웃(초)</label><input class="form-control form-control-sm" id="sys-timeout" value="480"></div>
+                <div class="col-4"><label class="form-label">Primary DNS</label><input class="form-control form-control-sm" id="sys-dns1" placeholder="8.8.8.8"></div>
+                <div class="col-4"><label class="form-label">Secondary DNS</label><input class="form-control form-control-sm" id="sys-dns2" placeholder="8.8.4.4"></div>
+                <div class="col-12"><label class="form-label">NTP 서버 (쉼표 구분)</label><input class="form-control form-control-sm" id="sys-ntp" placeholder="time.google.com, time.cloudflare.com"></div>
+              </div>
+            </div>
+            <!-- SD-WAN -->
+            <div class="tab-pane fade" id="sys-sdwan">
+              <div class="d-flex justify-content-between align-items-center mb-2 mt-1">
+                <small class="text-muted">SD-WAN 멤버 인터페이스</small>
+                <button class="btn btn-sm btn-outline-primary" onclick="addSdwanMember()"><i class="bi bi-plus-lg"></i> 멤버 추가</button>
+              </div>
+              <div id="sdwan-member-list"></div>
+              <hr class="my-2">
+              <small class="text-muted d-block mb-2">SLA (Performance Health Check)</small>
+              <div class="row g-2">
+                <div class="col-4"><label class="form-label">SLA 이름</label><input class="form-control form-control-sm" id="sw-sla-name" placeholder="HQ-SLA"></div>
+                <div class="col-4"><label class="form-label">서버 IP</label><input class="form-control form-control-sm" id="sw-sla-server" value="8.8.8.8"></div>
+                <div class="col-4"><label class="form-label">프로토콜</label>
+                  <select class="form-select form-select-sm" id="sw-sla-proto">
+                    <option value="ping">Ping</option>
+                    <option value="http">HTTP</option>
+                    <option value="dns">DNS</option>
+                  </select></div>
+                <div class="col-3"><label class="form-label">체크 간격(ms)</label><input class="form-control form-control-sm" id="sw-sla-interval" value="1000"></div>
+                <div class="col-3"><label class="form-label">장애 임계(회)</label><input class="form-control form-control-sm" id="sw-sla-fail" value="5"></div>
+                <div class="col-3"><label class="form-label">복구 임계(회)</label><input class="form-control form-control-sm" id="sw-sla-recover" value="5"></div>
+              </div>
+            </div>
           </div>
         </div>
 

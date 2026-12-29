@@ -1,4 +1,4 @@
-let C = {iface:0, pol:0, ipsec:0, rt:0, av:0, ips:0, wf:0, svc:0, svcgrp:0, admin:0};
+let C = {iface:0, pol:0, ipsec:0, rt:0, av:0, ips:0, wf:0, svc:0, svcgrp:0, admin:0, addr:0, addrgrp:0, dhcp:0, sdwan:0};
 const $= id => document.getElementById(id);
 const vals = id => $( id)?.value || "";
 
@@ -325,6 +325,8 @@ async function generate() {
     static_routes: collectRoutes(), av_profiles: collectAv(),
     ips_sensors: collectIps(), webfilter_profiles: collectWf(),
     services: collectSvc(), service_groups: collectSvcGrp(),
+    address_objects: collectAddrObj(), address_groups: collectAddrGrp(),
+    dhcp_servers: collectDhcp(), system: collectSystem(), sdwan: collectSdwan(),
     ha: collectHa(), admins: collectAdmins(),
     version: document.getElementById("forti-version").value,
   };
@@ -353,6 +355,128 @@ async function generate() {
     out.textContent = "오류: " + e.message;
     if (typeof showToast === "function") showToast("오류: " + e.message, "danger");
   }
+}
+
+// ── 주소 객체 ──
+function addAddrObj() {
+  const id = ++C.addr;
+  card("addr-list", `addr-${id}`,
+    `<span><i class="bi bi-geo me-1"></i>주소 객체<span class="badge bg-secondary ms-1">#${id}</span></span>`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">이름</label><input class="form-control form-control-sm" id="ao-name-${id}" placeholder="LAN-Net"></div>
+      <div class="col-4"><label class="form-label">타입</label>
+        <select class="form-select form-select-sm" id="ao-type-${id}" onchange="toggleAddrType(${id})">
+          <option value="ipmask">IP/Mask</option>
+          <option value="iprange">IP Range</option>
+          <option value="fqdn">FQDN</option>
+        </select></div>
+      <div class="col-4"><label class="form-label">코멘트</label><input class="form-control form-control-sm" id="ao-comment-${id}" placeholder=""></div>
+      <div id="ao-ipmask-${id}" class="row g-2 col-12">
+        <div class="col-5"><label class="form-label">서브넷</label><input class="form-control form-control-sm" id="ao-subnet-${id}" placeholder="192.168.1.0"></div>
+        <div class="col-5"><label class="form-label">마스크</label><input class="form-control form-control-sm" id="ao-mask-${id}" value="255.255.255.0"></div>
+      </div>
+      <div id="ao-iprange-${id}" class="row g-2 col-12 d-none">
+        <div class="col-5"><label class="form-label">시작 IP</label><input class="form-control form-control-sm" id="ao-start-${id}" placeholder="192.168.1.100"></div>
+        <div class="col-5"><label class="form-label">끝 IP</label><input class="form-control form-control-sm" id="ao-end-${id}" placeholder="192.168.1.200"></div>
+      </div>
+      <div id="ao-fqdn-${id}" class="col-10 d-none"><label class="form-label">FQDN</label><input class="form-control form-control-sm" id="ao-fqdn-${id}" placeholder="example.com"></div>
+    </div>`);
+}
+function toggleAddrType(id) {
+  const t = vals(`ao-type-${id}`);
+  [`ao-ipmask-${id}`, `ao-iprange-${id}`, `ao-fqdn-${id}`].forEach(n => document.getElementById(n)?.classList.add('d-none'));
+  document.getElementById(t === 'ipmask' ? `ao-ipmask-${id}` : t === 'iprange' ? `ao-iprange-${id}` : `ao-fqdn-${id}`)?.classList.remove('d-none');
+}
+function collectAddrObj() {
+  return [...document.querySelectorAll("[id^='ao-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    const type = vals(`ao-type-${id}`);
+    const obj = { name: el.value, type, comment: vals(`ao-comment-${id}`) };
+    if (type === 'ipmask') { obj.subnet = vals(`ao-subnet-${id}`); obj.mask = vals(`ao-mask-${id}`) || '255.255.255.0'; }
+    else if (type === 'iprange') { obj.start_ip = vals(`ao-start-${id}`); obj.end_ip = vals(`ao-end-${id}`); }
+    else { obj.fqdn = vals(`ao-fqdn-${id}`); }
+    return obj;
+  }).filter(a => a.name);
+}
+
+// ── 주소 그룹 ──
+function addAddrGrp() {
+  const id = ++C.addrgrp;
+  card("addrgrp-list", `addrgrp-${id}`,
+    `<span><i class="bi bi-collection me-1"></i>주소 그룹<span class="badge bg-secondary ms-1">#${id}</span></span>`,
+    `<div class="row g-2">
+      <div class="col-5"><label class="form-label">그룹 이름</label><input class="form-control form-control-sm" id="ag-name-${id}" placeholder="GRP-SERVER"></div>
+      <div class="col-7"><label class="form-label">멤버 (쉼표 구분)</label><input class="form-control form-control-sm" id="ag-members-${id}" placeholder="Server1, Server2"></div>
+      <div class="col-12"><label class="form-label">코멘트</label><input class="form-control form-control-sm" id="ag-comment-${id}" placeholder=""></div>
+    </div>`);
+}
+function collectAddrGrp() {
+  return [...document.querySelectorAll("[id^='ag-name-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { name: el.value, members: vals(`ag-members-${id}`).split(",").map(s=>s.trim()).filter(Boolean), comment: vals(`ag-comment-${id}`) };
+  }).filter(g => g.name && g.members.length);
+}
+
+// ── DHCP 서버 ──
+function addDhcp() {
+  const id = ++C.dhcp;
+  card("dhcp-list", `dhcp-${id}`,
+    `<span><i class="bi bi-broadcast me-1"></i>DHCP 서버<span class="badge bg-secondary ms-1">#${id}</span></span>`,
+    `<div class="row g-2">
+      <div class="col-4"><label class="form-label">인터페이스</label><input class="form-control form-control-sm" id="dh-intf-${id}" placeholder="port1"></div>
+      <div class="col-4"><label class="form-label">시작 IP</label><input class="form-control form-control-sm" id="dh-start-${id}" placeholder="192.168.1.100"></div>
+      <div class="col-4"><label class="form-label">끝 IP</label><input class="form-control form-control-sm" id="dh-end-${id}" placeholder="192.168.1.200"></div>
+      <div class="col-4"><label class="form-label">서브넷 마스크</label><input class="form-control form-control-sm" id="dh-mask-${id}" value="255.255.255.0"></div>
+      <div class="col-4"><label class="form-label">기본 게이트웨이</label><input class="form-control form-control-sm" id="dh-gw-${id}" placeholder="192.168.1.1"></div>
+      <div class="col-4"><label class="form-label">임대 시간(초)</label><input class="form-control form-control-sm" id="dh-lease-${id}" value="86400"></div>
+      <div class="col-4"><label class="form-label">DNS 1</label><input class="form-control form-control-sm" id="dh-dns1-${id}" placeholder="8.8.8.8"></div>
+      <div class="col-4"><label class="form-label">DNS 2</label><input class="form-control form-control-sm" id="dh-dns2-${id}" placeholder="8.8.4.4"></div>
+    </div>`);
+}
+function collectDhcp() {
+  return [...document.querySelectorAll("[id^='dh-intf-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { interface: el.value, start_ip: vals(`dh-start-${id}`), end_ip: vals(`dh-end-${id}`),
+      netmask: vals(`dh-mask-${id}`) || "255.255.255.0", gateway: vals(`dh-gw-${id}`),
+      lease_time: vals(`dh-lease-${id}`) || "86400", dns1: vals(`dh-dns1-${id}`), dns2: vals(`dh-dns2-${id}`) };
+  }).filter(d => d.interface);
+}
+
+// ── 시스템 기본 설정 ──
+function collectSystem() {
+  const hostname = vals("sys-hostname");
+  if (!hostname) return null;
+  return {
+    hostname, timezone: vals("sys-tz") || "28", admintimeout: vals("sys-timeout") || "480",
+    dns1: vals("sys-dns1"), dns2: vals("sys-dns2"),
+    ntp_servers: vals("sys-ntp").split(",").map(s=>s.trim()).filter(Boolean)
+  };
+}
+
+// ── SD-WAN ──
+function addSdwanMember() {
+  const id = ++C.sdwan;
+  card("sdwan-member-list", `sdwan-m-${id}`,
+    `<span><i class="bi bi-diagram-2 me-1"></i>SD-WAN 멤버<span class="badge bg-secondary ms-1">#${id}</span></span>`,
+    `<div class="row g-2">
+      <div class="col-3"><label class="form-label">인터페이스</label><input class="form-control form-control-sm" id="sw-intf-${id}" placeholder="wan1"></div>
+      <div class="col-3"><label class="form-label">게이트웨이</label><input class="form-control form-control-sm" id="sw-gw-${id}" placeholder="1.2.3.1"></div>
+      <div class="col-3"><label class="form-label">Cost</label><input class="form-control form-control-sm" id="sw-cost-${id}" value="0"></div>
+      <div class="col-3"><label class="form-label">Priority</label><input class="form-control form-control-sm" id="sw-prio-${id}" value="1"></div>
+    </div>`);
+}
+function collectSdwan() {
+  const members = [...document.querySelectorAll("[id^='sw-intf-']")].map(el => {
+    const id = el.id.split("-").pop();
+    return { interface: el.value, gateway: vals(`sw-gw-${id}`), cost: vals(`sw-cost-${id}`) || "0", priority: vals(`sw-prio-${id}`) || "1" };
+  }).filter(m => m.interface);
+  if (!members.length) return null;
+  const slaName = vals("sw-sla-name");
+  const slas = slaName ? [{ name: slaName, server: vals("sw-sla-server") || "8.8.8.8",
+    protocol: vals("sw-sla-proto") || "ping", interval: vals("sw-sla-interval") || "1000",
+    failtime: vals("sw-sla-fail") || "5", recoverytime: vals("sw-sla-recover") || "5",
+    members: members.map((_, i) => i + 1) }] : [];
+  return { members, slas };
 }
 
 function copyOut() {
